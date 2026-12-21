@@ -79,70 +79,96 @@ var names = db.DepartmentList
 #region Q02 - COURSE DESIGNER
 // Method Syntax
 
-var firstCs101ModuleMethod = db.CourseList
-    .Where(course => course.Code == "CS101")
-    .SelectMany(course => course.Modules)
-    .OrderBy(module => module.SortOrder)
-    .First();
+//var firstCs101ModuleMethod = db.CourseList
+//    .Where(course => course.Code == "CS101")
+//    .SelectMany(course => course.Modules)
+//    .OrderBy(module => module.SortOrder)
+//    .First();
 
-var methodSyntaxLessons = firstCs101ModuleMethod.Lessons
-    .OrderBy(lesson => lesson.SortOrder)
-    .Select(lesson => new
+//var methodSyntaxLessons = firstCs101ModuleMethod.Lessons
+//    .OrderBy(lesson => lesson.SortOrder)
+//    .Select(lesson => new
+//    {
+//        LessonOrder = lesson.SortOrder,
+//        LessonTitle = lesson.Title,
+//        EstimatedMinutes = lesson.EstimatedMinutes
+//    })
+//    .ToList();
+
+//var methodSyntaxTotalMinutes = methodSyntaxLessons
+//    .Sum(lesson => lesson.EstimatedMinutes ?? 0);
+
+//Console.WriteLine("=== Q02 - Method Syntax ===");
+
+//foreach (var lesson in methodSyntaxLessons)
+//{
+//    Console.WriteLine(
+//    $"{lesson.LessonTitle} ({lesson.EstimatedMinutes ?? 0} min)");
+//}
+
+//Console.WriteLine($"Total time: {methodSyntaxTotalMinutes} min");
+
+
+//// Query Syntax
+
+//var firstCs101ModuleQuery = (
+//    from course in db.CourseList
+//    where course.Code == "CS101"
+//    from module in course.Modules
+//    orderby module.SortOrder
+//    select module
+//).First();
+
+//var querySyntaxLessons = (
+//    from lesson in firstCs101ModuleQuery.Lessons
+//    orderby lesson.SortOrder
+//    select new
+//    {
+//        LessonOrder = lesson.SortOrder,
+//        LessonTitle = lesson.Title,
+//        EstimatedMinutes = lesson.EstimatedMinutes
+//    }
+//).ToList();
+
+//var querySyntaxTotalMinutes = querySyntaxLessons
+//    .Sum(lesson => lesson.EstimatedMinutes ?? 0);
+
+//Console.WriteLine();
+//Console.WriteLine("=== Q02 - Query Syntax ===");
+
+//foreach (var lesson in querySyntaxLessons)
+//{
+//    Console.WriteLine(
+//    $"{lesson.LessonTitle} ({lesson.EstimatedMinutes ?? 0} min)");
+//}
+
+//Console.WriteLine($"Total time: {querySyntaxTotalMinutes} min");
+#endregion
+
+#region Q03 - Registrar: Empty Sections in 2026-Spring
+
+// Sections in 2026-SPRING with zero enrolled students
+var emptySections = db.SectionList
+    .Where(section =>
+        section.Term.TermCode == "2026-SPRING" &&
+        !section.Enrollments.Any())
+    .Select(section => new
     {
-        LessonOrder = lesson.SortOrder,
-        LessonTitle = lesson.Title,
-        EstimatedMinutes = lesson.EstimatedMinutes
+        SectionCode = section.SectionCode,
+        CourseName = section.Course.Title,
+        Capacity = section.Capacity
     })
     .ToList();
 
-var methodSyntaxTotalMinutes = methodSyntaxLessons
-    .Sum(lesson => lesson.EstimatedMinutes ?? 0);
-
-Console.WriteLine("=== Q02 - Method Syntax ===");
-
-foreach (var lesson in methodSyntaxLessons)
-{
-    Console.WriteLine(
-    $"{lesson.LessonTitle} ({lesson.EstimatedMinutes ?? 0} min)");
-}
-
-Console.WriteLine($"Total time: {methodSyntaxTotalMinutes} min");
-
-
-// Query Syntax
-
-var firstCs101ModuleQuery = (
-    from course in db.CourseList
-    where course.Code == "CS101"
-    from module in course.Modules
-    orderby module.SortOrder
-    select module
-).First();
-
-var querySyntaxLessons = (
-    from lesson in firstCs101ModuleQuery.Lessons
-    orderby lesson.SortOrder
-    select new
-    {
-        LessonOrder = lesson.SortOrder,
-        LessonTitle = lesson.Title,
-        EstimatedMinutes = lesson.EstimatedMinutes
-    }
-).ToList();
-
-var querySyntaxTotalMinutes = querySyntaxLessons
-    .Sum(lesson => lesson.EstimatedMinutes ?? 0);
-
 Console.WriteLine();
-Console.WriteLine("=== Q02 - Query Syntax ===");
+Console.WriteLine("=== Q03 - REGISTRAR ===");
 
-foreach (var lesson in querySyntaxLessons)
+foreach (var section in emptySections)
 {
     Console.WriteLine(
-    $"{lesson.LessonTitle} ({lesson.EstimatedMinutes ?? 0} min)");
+        $"{section.SectionCode}  {section.CourseName}  (capacity {section.Capacity})");
 }
 
-Console.WriteLine($"Total time: {querySyntaxTotalMinutes} min");
 #endregion
 
 
