@@ -393,49 +393,80 @@ var names = db.DepartmentList
 
 #endregion
 
-
 #region Q10 - Registrar: Waitlist Promotion
 
-var sectionsWithNextStudent = db.SectionList
-    .Where(section =>
-        section.Term.TermCode == "2026-SPRING" &&
-        section.Enrollments.Count(enrollment =>
-            enrollment.EnrollmentStatus != null &&
-            enrollment.EnrollmentStatus.CountsTowardCapacity) < section.Capacity)
-    .Select(section => new
-    {
-        SectionCode = section.SectionCode,
+//var sectionsWithNextStudent = db.SectionList
+//    .Where(section =>
+//        section.Term.TermCode == "2026-SPRING" &&
+//        section.Enrollments.Count(enrollment =>
+//            enrollment.EnrollmentStatus != null &&
+//            enrollment.EnrollmentStatus.CountsTowardCapacity) < section.Capacity)
+//    .Select(section => new
+//    {
+//        SectionCode = section.SectionCode,
 
-        NextEnrollment = section.Enrollments
-            .Where(enrollment =>
-                enrollment.EnrollmentStatus != null &&
-                enrollment.EnrollmentStatus.Code == "WAITLIST" &&
-                enrollment.WaitlistPosition.HasValue)
-            .OrderBy(enrollment => enrollment.WaitlistPosition)
-            .FirstOrDefault()
-    })
-    .Where(section => section.NextEnrollment != null)
-    .Select(section => new
+//        NextEnrollment = section.Enrollments
+//            .Where(enrollment =>
+//                enrollment.EnrollmentStatus != null &&
+//                enrollment.EnrollmentStatus.Code == "WAITLIST" &&
+//                enrollment.WaitlistPosition.HasValue)
+//            .OrderBy(enrollment => enrollment.WaitlistPosition)
+//            .FirstOrDefault()
+//    })
+//    .Where(section => section.NextEnrollment != null)
+//    .Select(section => new
+//    {
+//        SectionCode = section.SectionCode,
+//        StudentNumber = section.NextEnrollment!.Student == null
+//            ? "Unknown"
+//            : section.NextEnrollment.Student.StudentNumber,
+//        WaitlistPosition = section.NextEnrollment!.WaitlistPosition ?? 0
+//    })
+//    .ToList();
+
+//Console.WriteLine();
+//Console.WriteLine("=== Q10 - REGISTRAR ===");
+
+//foreach (var section in sectionsWithNextStudent)
+//{
+//    Console.WriteLine(
+//        $"{section.SectionCode}: promote {section.StudentNumber} " +
+//        $"(waitlist #{section.WaitlistPosition})");
+//}
+
+#endregion
+
+
+#region Q11 - Class Roster: Page 2
+
+var classRoster = db.SectionList
+    .First(section => section.SectionCode == "CS101-T6-S1")
+    .Enrollments
+    .Where(enrollment =>
+        enrollment.EnrollmentStatus.Code == "ENROLLED")
+    .OrderBy(enrollment =>
+        enrollment.Student.User.LastName)
+    .ThenBy(enrollment =>
+        enrollment.Student.User.FirstName)
+    .Skip(10)
+    .Take(10)
+    .Select(enrollment => new
     {
-        SectionCode = section.SectionCode,
-        StudentNumber = section.NextEnrollment!.Student == null
-            ? "Unknown"
-            : section.NextEnrollment.Student.StudentNumber,
-        WaitlistPosition = section.NextEnrollment!.WaitlistPosition ?? 0
+        FirstName = enrollment.Student.User.FirstName,
+        LastName = enrollment.Student.User.LastName
     })
     .ToList();
 
 Console.WriteLine();
-Console.WriteLine("=== Q10 - REGISTRAR ===");
+Console.WriteLine("=== Q11 - CLASS ROSTER ===");
 
-foreach (var section in sectionsWithNextStudent)
-{
-    Console.WriteLine(
-        $"{section.SectionCode}: promote {section.StudentNumber} " +
-        $"(waitlist #{section.WaitlistPosition})");
-}
+Console.WriteLine(
+    string.Join(" | ",
+        classRoster.Select(student =>
+            $"{student.LastName}, {student.FirstName}")));
 
 #endregion
+
 
 
 
