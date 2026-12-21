@@ -503,37 +503,92 @@ var names = db.DepartmentList
 
 #endregion
 
-
 #region Q13 - Finance Automation: Unpaid Invoice Email Batches
 
-var unpaidStudentEmails = db.InvoiceList
-    .Where(invoice =>
-        invoice.PaidAmount < invoice.TotalAmount)
-    .Select(invoice =>
-        invoice.Student.User.Email)
+//var unpaidStudentEmails = db.InvoiceList
+//    .Where(invoice =>
+//        invoice.PaidAmount < invoice.TotalAmount)
+//    .Select(invoice =>
+//        invoice.Student.User.Email)
+//    .Distinct()
+//    .OrderBy(email => email)
+//    .ToList();
+
+//Console.WriteLine();
+//Console.WriteLine("=== Q13 - FINANCE AUTOMATION ===");
+
+//for (var batchStart = 0;
+//     batchStart < unpaidStudentEmails.Count;
+//     batchStart += 100)
+//{
+//    var emailBatch = unpaidStudentEmails
+//        .Skip(batchStart)
+//        .Take(100)
+//        .ToList();
+
+//    Console.WriteLine(
+//        $"batch of {emailBatch.Count}: " +
+//        $"{emailBatch[0]} .. " +
+//        $"{emailBatch[emailBatch.Count - 1]}");
+//}
+
+#endregion
+
+
+#region Q14 - Academic Advisor: Next Available Courses
+
+var student = db.StudentList
+    .First(student =>
+        student.StudentNumber == "S202400059");
+
+var activeMembership = student.Memberships
+    .First(membership => membership.IsActive);
+
+var studentProgram = activeMembership.Program;
+
+// Calculate the student's current semester number.
+var admissionSemester = student.AdmissionDate.Month <= 6 ? 0 : 1;
+
+var currentSemesterNumber =
+    ((2026 - student.AdmissionDate.Year) * 2) +
+    (0 - admissionSemester) + 1;
+
+// Get passed courses only, without duplicates.
+var passedCourseIds = activeMembership.Enrollments
+    .Where(enrollment =>
+        enrollment.FinalScore.HasValue &&
+        enrollment.FinalScore.Value >= enrollment.Section.Course.PassingScore)
+    .Select(enrollment => enrollment.Section.CourseId)
     .Distinct()
-    .OrderBy(email => email)
+    .ToList();
+
+// Get courses available for the student's current academic level.
+var availableCourses = studentProgram.ProgramCourses
+    .Where(programCourse =>
+       programCourse.RecommendedTerm >= currentSemesterNumber && 
+        !passedCourseIds.Contains(programCourse.CourseId) &&
+        programCourse.Course.Prerequisites.All(prerequisite =>
+            passedCourseIds.Contains(prerequisite.PrerequisiteCourseId) &&
+            activeMembership.Enrollments.Any(enrollment =>
+                enrollment.Section.CourseId == prerequisite.PrerequisiteCourseId &&
+                enrollment.FinalScore.HasValue &&
+                enrollment.FinalScore.Value >= prerequisite.MinimumGradePercent)))
+    .Select(programCourse => programCourse.Course.Code)
+    .OrderBy(courseCode => courseCode)
     .ToList();
 
 Console.WriteLine();
-Console.WriteLine("=== Q13 - FINANCE AUTOMATION ===");
+Console.WriteLine("=== Q14 - ACADEMIC ADVISOR ===");
 
-for (var batchStart = 0;
-     batchStart < unpaidStudentEmails.Count;
-     batchStart += 100)
-{
-    var emailBatch = unpaidStudentEmails
-        .Skip(batchStart)
-        .Take(100)
-        .ToList();
+Console.WriteLine(
+    $"{studentProgram.Code}, passed {passedCourseIds.Count} courses");
 
-    Console.WriteLine(
-        $"batch of {emailBatch.Count}: " +
-        $"{emailBatch[0]} .. " +
-        $"{emailBatch[emailBatch.Count - 1]}");
-}
+Console.WriteLine(
+    string.Join(", ", availableCourses));
 
 #endregion
+
+
 
 
 
