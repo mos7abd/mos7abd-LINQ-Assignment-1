@@ -534,59 +534,92 @@ var names = db.DepartmentList
 
 #endregion
 
-
 #region Q14 - Academic Advisor: Next Available Courses
 
-var student = db.StudentList
-    .First(student =>
-        student.StudentNumber == "S202400059");
+//var student = db.StudentList
+//    .First(student =>
+//        student.StudentNumber == "S202400059");
 
-var activeMembership = student.Memberships
-    .First(membership => membership.IsActive);
+//var activeMembership = student.Memberships
+//    .First(membership => membership.IsActive);
 
-var studentProgram = activeMembership.Program;
+//var studentProgram = activeMembership.Program;
 
-// Calculate the student's current semester number.
-var admissionSemester = student.AdmissionDate.Month <= 6 ? 0 : 1;
+//// Calculate the student's current semester number.
+//var admissionSemester = student.AdmissionDate.Month <= 6 ? 0 : 1;
 
-var currentSemesterNumber =
-    ((2026 - student.AdmissionDate.Year) * 2) +
-    (0 - admissionSemester) + 1;
+//var currentSemesterNumber =
+//    ((2026 - student.AdmissionDate.Year) * 2) +
+//    (0 - admissionSemester) + 1;
 
-// Get passed courses only, without duplicates.
-var passedCourseIds = activeMembership.Enrollments
-    .Where(enrollment =>
-        enrollment.FinalScore.HasValue &&
-        enrollment.FinalScore.Value >= enrollment.Section.Course.PassingScore)
-    .Select(enrollment => enrollment.Section.CourseId)
+//// Get passed courses only, without duplicates.
+//var passedCourseIds = activeMembership.Enrollments
+//    .Where(enrollment =>
+//        enrollment.FinalScore.HasValue &&
+//        enrollment.FinalScore.Value >= enrollment.Section.Course.PassingScore)
+//    .Select(enrollment => enrollment.Section.CourseId)
+//    .Distinct()
+//    .ToList();
+
+//// Get courses available for the student's current academic level.
+//var availableCourses = studentProgram.ProgramCourses
+//    .Where(programCourse =>
+//       programCourse.RecommendedTerm >= currentSemesterNumber && 
+//        !passedCourseIds.Contains(programCourse.CourseId) &&
+//        programCourse.Course.Prerequisites.All(prerequisite =>
+//            passedCourseIds.Contains(prerequisite.PrerequisiteCourseId) &&
+//            activeMembership.Enrollments.Any(enrollment =>
+//                enrollment.Section.CourseId == prerequisite.PrerequisiteCourseId &&
+//                enrollment.FinalScore.HasValue &&
+//                enrollment.FinalScore.Value >= prerequisite.MinimumGradePercent)))
+//    .Select(programCourse => programCourse.Course.Code)
+//    .OrderBy(courseCode => courseCode)
+//    .ToList();
+
+//Console.WriteLine();
+//Console.WriteLine("=== Q14 - ACADEMIC ADVISOR ===");
+
+//Console.WriteLine(
+//    $"{studentProgram.Code}, passed {passedCourseIds.Count} courses");
+
+//Console.WriteLine(
+//    string.Join(", ", availableCourses));
+
+#endregion
+
+#region Q15 - Student Success Officer: Probation Students with Absences
+
+var probationStudentsWithAbsences = db.StudentList
+    .Where(student =>
+        student.CurrentGpa.HasValue &&
+        student.CurrentGpa.Value < 2.0m)
+    .SelectMany(student => student.Enrollments
+        .Where(enrollment =>
+            enrollment.Section.Term.TermCode == "2026-SPRING" &&
+            enrollment.EnrollmentStatus.Code == "ENROLLED" &&
+            enrollment.AttendanceRecords.Any(attendanceRecord =>
+                attendanceRecord.AttendanceStatus.Code == "ABSENT"))
+        .Select(enrollment => new
+        {
+            StudentNumber = student.StudentNumber,
+            GPA = student.CurrentGpa.Value,
+            CourseCode = enrollment.Section.Course.Code
+        }))
     .Distinct()
-    .ToList();
-
-// Get courses available for the student's current academic level.
-var availableCourses = studentProgram.ProgramCourses
-    .Where(programCourse =>
-       programCourse.RecommendedTerm >= currentSemesterNumber && 
-        !passedCourseIds.Contains(programCourse.CourseId) &&
-        programCourse.Course.Prerequisites.All(prerequisite =>
-            passedCourseIds.Contains(prerequisite.PrerequisiteCourseId) &&
-            activeMembership.Enrollments.Any(enrollment =>
-                enrollment.Section.CourseId == prerequisite.PrerequisiteCourseId &&
-                enrollment.FinalScore.HasValue &&
-                enrollment.FinalScore.Value >= prerequisite.MinimumGradePercent)))
-    .Select(programCourse => programCourse.Course.Code)
-    .OrderBy(courseCode => courseCode)
+    .Take(8)
     .ToList();
 
 Console.WriteLine();
-Console.WriteLine("=== Q14 - ACADEMIC ADVISOR ===");
+Console.WriteLine("=== Q15 - STUDENT SUCCESS OFFICER ===");
 
-Console.WriteLine(
-    $"{studentProgram.Code}, passed {passedCourseIds.Count} courses");
-
-Console.WriteLine(
-    string.Join(", ", availableCourses));
+foreach (var student in probationStudentsWithAbsences)
+{
+    Console.WriteLine(
+        $"{student.StudentNumber} {student.GPA:F2}  {student.CourseCode}");
+}
 
 #endregion
+
 
 
 
