@@ -148,25 +148,50 @@ var names = db.DepartmentList
 #region Q03 - Registrar: Empty Sections in 2026-Spring
 
 // Sections in 2026-SPRING with zero enrolled students
-var emptySections = db.SectionList
-    .Where(section =>
-        section.Term.TermCode == "2026-SPRING" &&
-        !section.Enrollments.Any())
-    .Select(section => new
+//var emptySections = db.SectionList
+//    .Where(section =>
+//        section.Term.TermCode == "2026-SPRING" &&
+//        !section.Enrollments.Any())
+//    .Select(section => new
+//    {
+//        SectionCode = section.SectionCode,
+//        CourseName = section.Course.Title,
+//        Capacity = section.Capacity
+//    })
+//    .ToList();
+
+//Console.WriteLine();
+//Console.WriteLine("=== Q03 - REGISTRAR ===");
+
+//foreach (var section in emptySections)
+//{
+//    Console.WriteLine(
+//        $"{section.SectionCode}  {section.CourseName}  (capacity {section.Capacity})");
+//}
+
+#endregion
+
+#region Q04 - HR Manager: Senior Instructors Service Awards
+
+var seniorInstructors = db.InstructorList
+    .Where(instructor => instructor.Department.Code == "SE")
+    .OrderBy(instructor => instructor.HireDate)
+    .Select(instructor => new
     {
-        SectionCode = section.SectionCode,
-        CourseName = section.Course.Title,
-        Capacity = section.Capacity
+        HireDate = instructor.HireDate,
+        FullName = $"{instructor.User.FirstName} {instructor.User.LastName}",
+        AcademicTitle = instructor.AcademicTitle
     })
+    .Take(5)
     .ToList();
 
 Console.WriteLine();
-Console.WriteLine("=== Q03 - REGISTRAR ===");
+Console.WriteLine("=== Q04 - HR MANAGER ===");
 
-foreach (var section in emptySections)
+foreach (var instructor in seniorInstructors)
 {
     Console.WriteLine(
-        $"{section.SectionCode}  {section.CourseName}  (capacity {section.Capacity})");
+        $"{instructor.HireDate:yyyy-MM-dd}  {instructor.FullName}, {instructor.AcademicTitle}");
 }
 
 #endregion
