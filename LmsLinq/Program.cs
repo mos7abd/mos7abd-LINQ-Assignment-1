@@ -342,54 +342,97 @@ var names = db.DepartmentList
 
 #endregion
 
-
 #region Q09 - Search Page: Global Search
 
-var searchTerm = "Data";
+//var searchTerm = "Data";
 
-var courseResults = db.CourseList
-    .Select(course => new
+//var courseResults = db.CourseList
+//    .Select(course => new
+//    {
+//        Type = "Course",
+//        Code = course.Code,
+//        Name = course.Title
+//    });
+
+//var programResults = db.ProgramList
+//    .Select(program => new
+//    {
+//        Type = "Program",
+//        Code = program.Code,
+//        Name = program.Name
+//    });
+
+//var departmentResults = db.DepartmentList
+//    .Select(department => new
+//    {
+//        Type = "Department",
+//        Code = department.Code,
+//        Name = department.Name
+//    });
+
+//var searchResults = courseResults
+//    .Concat(programResults)
+//    .Concat(departmentResults)
+//    .Where(result =>
+//        result.Code.Contains(searchTerm) ||
+//        result.Name.Contains(searchTerm))
+//    .ToList();
+
+//var coursesTab = searchResults
+//    .Where(result => result.Type == "Course")
+//    .ToList();
+
+//Console.WriteLine();
+//Console.WriteLine(
+//    $"{searchResults.Count} results; Courses tab:");
+
+//foreach (var course in coursesTab)
+//{
+//    Console.WriteLine($"{course.Code} {course.Name}");
+//}
+
+#endregion
+
+
+#region Q10 - Registrar: Waitlist Promotion
+
+var sectionsWithNextStudent = db.SectionList
+    .Where(section =>
+        section.Term.TermCode == "2026-SPRING" &&
+        section.Enrollments.Count(enrollment =>
+            enrollment.EnrollmentStatus != null &&
+            enrollment.EnrollmentStatus.CountsTowardCapacity) < section.Capacity)
+    .Select(section => new
     {
-        Type = "Course",
-        Code = course.Code,
-        Name = course.Title
-    });
+        SectionCode = section.SectionCode,
 
-var programResults = db.ProgramList
-    .Select(program => new
+        NextEnrollment = section.Enrollments
+            .Where(enrollment =>
+                enrollment.EnrollmentStatus != null &&
+                enrollment.EnrollmentStatus.Code == "WAITLIST" &&
+                enrollment.WaitlistPosition.HasValue)
+            .OrderBy(enrollment => enrollment.WaitlistPosition)
+            .FirstOrDefault()
+    })
+    .Where(section => section.NextEnrollment != null)
+    .Select(section => new
     {
-        Type = "Program",
-        Code = program.Code,
-        Name = program.Name
-    });
-
-var departmentResults = db.DepartmentList
-    .Select(department => new
-    {
-        Type = "Department",
-        Code = department.Code,
-        Name = department.Name
-    });
-
-var searchResults = courseResults
-    .Concat(programResults)
-    .Concat(departmentResults)
-    .Where(result =>
-        result.Code.Contains(searchTerm) ||
-        result.Name.Contains(searchTerm))
-    .ToList();
-
-var coursesTab = searchResults
-    .Where(result => result.Type == "Course")
+        SectionCode = section.SectionCode,
+        StudentNumber = section.NextEnrollment!.Student == null
+            ? "Unknown"
+            : section.NextEnrollment.Student.StudentNumber,
+        WaitlistPosition = section.NextEnrollment!.WaitlistPosition ?? 0
+    })
     .ToList();
 
 Console.WriteLine();
-Console.WriteLine(
-    $"{searchResults.Count} results; Courses tab:");
+Console.WriteLine("=== Q10 - REGISTRAR ===");
 
-foreach (var course in coursesTab)
+foreach (var section in sectionsWithNextStudent)
 {
-    Console.WriteLine($"{course.Code} {course.Name}");
+    Console.WriteLine(
+        $"{section.SectionCode}: promote {section.StudentNumber} " +
+        $"(waitlist #{section.WaitlistPosition})");
 }
 
 #endregion
