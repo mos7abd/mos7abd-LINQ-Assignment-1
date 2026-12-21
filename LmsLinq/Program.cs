@@ -290,28 +290,54 @@ var names = db.DepartmentList
 
 #region Q07 - CFO: Payment Methods Report
 
-var paymentMethodsReport = db.PaymentMethodList
-    .Select(paymentMethod => new
+//var paymentMethodsReport = db.PaymentMethodList
+//    .Select(paymentMethod => new
+//    {
+//        PaymentMethodName = paymentMethod.Name,
+//        TotalCollected = paymentMethod.Payments
+//            .Sum(payment => payment.Amount),
+//        LargestPayment = paymentMethod.Payments.Count == 0
+//            ? 0
+//            : paymentMethod.Payments.Max(payment => payment.Amount)
+//    })
+//    .OrderByDescending(paymentMethod => paymentMethod.TotalCollected)
+//    .ToList();
+
+//Console.WriteLine();
+//Console.WriteLine("=== Q07 - CFO ===");
+
+//foreach (var paymentMethod in paymentMethodsReport)
+//{
+//    Console.WriteLine(
+//        $"{paymentMethod.PaymentMethodName,-38} " +
+//        $"{paymentMethod.TotalCollected:N0} EGP   " +
+//        $"largest {paymentMethod.LargestPayment:N0}");
+//}
+
+#endregion
+
+#region Q08 - Department Scheduler: Instructors Without Sections
+
+var instructorsWithoutSections = db.InstructorList
+    .Where(instructor => !instructor.SectionAssignments.Any(
+        assignment => assignment.Section.Term.TermCode == "2026-SPRING"))
+    .Select(instructor => new
     {
-        PaymentMethodName = paymentMethod.Name,
-        TotalCollected = paymentMethod.Payments
-            .Sum(payment => payment.Amount),
-        LargestPayment = paymentMethod.Payments.Count == 0
-            ? 0
-            : paymentMethod.Payments.Max(payment => payment.Amount)
+        DepartmentCode = instructor.Department.Code,
+        InstructorName = instructor.User.FirstName + " " + instructor.User.LastName,
+        AcademicTitle = instructor.AcademicTitle
     })
-    .OrderByDescending(paymentMethod => paymentMethod.TotalCollected)
     .ToList();
 
 Console.WriteLine();
-Console.WriteLine("=== Q07 - CFO ===");
+Console.WriteLine("=== Q08 - DEPARTMENT SCHEDULER ===");
 
-foreach (var paymentMethod in paymentMethodsReport)
+foreach (var instructor in instructorsWithoutSections)
 {
     Console.WriteLine(
-        $"{paymentMethod.PaymentMethodName,-38} " +
-        $"{paymentMethod.TotalCollected:N0} EGP   " +
-        $"largest {paymentMethod.LargestPayment:N0}");
+        $"{instructor.DepartmentCode}  " +
+        $"{instructor.InstructorName} " +
+        $"({instructor.AcademicTitle})");
 }
 
 #endregion
