@@ -234,57 +234,84 @@ var names = db.DepartmentList
 
 #endregion
 
-
 #region Q06 - Instructor Dashboard
 
-var today = new DateTime(2026, 3, 15);
+//var today = new DateTime(2026, 3, 15);
 
-var instructor = db.InstructorList
-    .First(instructor => instructor.EmployeeNumber == "EMP-2015-1000");
+//var instructor = db.InstructorList
+//    .First(instructor => instructor.EmployeeNumber == "EMP-2015-1000");
 
-var instructorSections = instructor.SectionAssignments
-    .Select(assignment => assignment.Section)
-    .Where(section =>
-        section.Term.TermCode == "2026-SPRING" &&
-        section.Term.StartDate <= DateOnly.FromDateTime(today) &&
-        section.Term.EndDate >= DateOnly.FromDateTime(today))
-    .Select(section =>
+//var instructorSections = instructor.SectionAssignments
+//    .Select(assignment => assignment.Section)
+//    .Where(section =>
+//        section.Term.TermCode == "2026-SPRING" &&
+//        section.Term.StartDate <= DateOnly.FromDateTime(today) &&
+//        section.Term.EndDate >= DateOnly.FromDateTime(today))
+//    .Select(section =>
+//    {
+//        var enrolledCount = section.Enrollments
+//            .Count(enrollment =>
+//                enrollment.EnrollmentStatus.CountsTowardCapacity);
+
+//        var waitlistCount = section.Enrollments
+//            .Count(enrollment =>
+//                enrollment.WaitlistPosition.HasValue);
+
+//        var fillPercentage = section.Capacity == 0
+//            ? 0
+//            : (int)Math.Round(
+//                (double)enrolledCount / section.Capacity * 100);
+
+//        return new
+//        {
+//            SectionCode = section.SectionCode,
+//            EnrolledCount = enrolledCount,
+//            Capacity = section.Capacity,
+//            FillPercentage = fillPercentage,
+//            WaitlistCount = waitlistCount
+//        };
+//    })
+//    .OrderByDescending(section => section.FillPercentage)
+//    .ToList();
+
+//Console.WriteLine();
+//Console.WriteLine("=== Q06 - INSTRUCTOR DASHBOARD ===");
+
+//foreach (var section in instructorSections)
+//{
+//    Console.WriteLine(
+//        $"{section.SectionCode}  " +
+//        $"{section.EnrolledCount}/{section.Capacity} " +
+//        $"({section.FillPercentage}%)  " +
+//        $"waitlist {section.WaitlistCount}");
+//}
+
+#endregion
+
+#region Q07 - CFO: Payment Methods Report
+
+var paymentMethodsReport = db.PaymentMethodList
+    .Select(paymentMethod => new
     {
-        var enrolledCount = section.Enrollments
-            .Count(enrollment =>
-                enrollment.EnrollmentStatus.CountsTowardCapacity);
-
-        var waitlistCount = section.Enrollments
-            .Count(enrollment =>
-                enrollment.WaitlistPosition.HasValue);
-
-        var fillPercentage = section.Capacity == 0
+        PaymentMethodName = paymentMethod.Name,
+        TotalCollected = paymentMethod.Payments
+            .Sum(payment => payment.Amount),
+        LargestPayment = paymentMethod.Payments.Count == 0
             ? 0
-            : (int)Math.Round(
-                (double)enrolledCount / section.Capacity * 100);
-
-        return new
-        {
-            SectionCode = section.SectionCode,
-            EnrolledCount = enrolledCount,
-            Capacity = section.Capacity,
-            FillPercentage = fillPercentage,
-            WaitlistCount = waitlistCount
-        };
+            : paymentMethod.Payments.Max(payment => payment.Amount)
     })
-    .OrderByDescending(section => section.FillPercentage)
+    .OrderByDescending(paymentMethod => paymentMethod.TotalCollected)
     .ToList();
 
 Console.WriteLine();
-Console.WriteLine("=== Q06 - INSTRUCTOR DASHBOARD ===");
+Console.WriteLine("=== Q07 - CFO ===");
 
-foreach (var section in instructorSections)
+foreach (var paymentMethod in paymentMethodsReport)
 {
     Console.WriteLine(
-        $"{section.SectionCode}  " +
-        $"{section.EnrolledCount}/{section.Capacity} " +
-        $"({section.FillPercentage}%)  " +
-        $"waitlist {section.WaitlistCount}");
+        $"{paymentMethod.PaymentMethodName,-38} " +
+        $"{paymentMethod.TotalCollected:N0} EGP   " +
+        $"largest {paymentMethod.LargestPayment:N0}");
 }
 
 #endregion
