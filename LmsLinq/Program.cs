@@ -436,36 +436,74 @@ var names = db.DepartmentList
 
 #endregion
 
-
 #region Q11 - Class Roster: Page 2
 
-var classRoster = db.SectionList
-    .First(section => section.SectionCode == "CS101-T6-S1")
-    .Enrollments
-    .Where(enrollment =>
-        enrollment.EnrollmentStatus.Code == "ENROLLED")
-    .OrderBy(enrollment =>
-        enrollment.Student.User.LastName)
-    .ThenBy(enrollment =>
-        enrollment.Student.User.FirstName)
-    .Skip(10)
-    .Take(10)
-    .Select(enrollment => new
+//var classRoster = db.SectionList
+//    .First(section => section.SectionCode == "CS101-T6-S1")
+//    .Enrollments
+//    .Where(enrollment =>
+//        enrollment.EnrollmentStatus.Code == "ENROLLED")
+//    .OrderBy(enrollment =>
+//        enrollment.Student.User.LastName)
+//    .ThenBy(enrollment =>
+//        enrollment.Student.User.FirstName)
+//    .Skip(10)
+//    .Take(10)
+//    .Select(enrollment => new
+//    {
+//        FirstName = enrollment.Student.User.FirstName,
+//        LastName = enrollment.Student.User.LastName
+//    })
+//    .ToList();
+
+//Console.WriteLine();
+//Console.WriteLine("=== Q11 - CLASS ROSTER ===");
+
+//Console.WriteLine(
+//    string.Join(" | ",
+//        classRoster.Select(student =>
+//            $"{student.LastName}, {student.FirstName}")));
+
+#endregion
+
+
+#region Q12 - Student Accounts: Invoice Details
+
+var invoice = db.InvoiceList
+    .First(invoice =>
+        invoice.InvoiceNumber == "INV-2026-SPRING-S202100014");
+
+var invoiceLines = invoice.Items
+    .Select(item => new
     {
-        FirstName = enrollment.Student.User.FirstName,
-        LastName = enrollment.Student.User.LastName
+        Description = item.Description,
+        Amount = item.LineAmount ?? (item.Quantity * item.UnitPrice)
     })
     .ToList();
 
+var totalAmount = invoiceLines
+    .Sum(item => item.Amount);
+
+var paidAmount = invoice.PaidAmount;
+
+var remainingAmount = totalAmount - paidAmount;
+
 Console.WriteLine();
-Console.WriteLine("=== Q11 - CLASS ROSTER ===");
+Console.WriteLine("=== Q12 - STUDENT ACCOUNTS ===");
+
+foreach (var invoiceLine in invoiceLines)
+{
+    Console.WriteLine(
+        $"{invoiceLine.Description,-40} {invoiceLine.Amount,8:0.##}");
+}
 
 Console.WriteLine(
-    string.Join(" | ",
-        classRoster.Select(student =>
-            $"{student.LastName}, {student.FirstName}")));
+    $"Total {totalAmount:0.##}  " +
+    $"Paid {paidAmount:0.0##}  " +
+    $"Remaining {remainingAmount:0.0##}");
 
 #endregion
+
 
 
 
