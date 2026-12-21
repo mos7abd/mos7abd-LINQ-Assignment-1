@@ -466,43 +466,75 @@ var names = db.DepartmentList
 
 #endregion
 
-
 #region Q12 - Student Accounts: Invoice Details
 
-var invoice = db.InvoiceList
-    .First(invoice =>
-        invoice.InvoiceNumber == "INV-2026-SPRING-S202100014");
+//var invoice = db.InvoiceList
+//    .First(invoice =>
+//        invoice.InvoiceNumber == "INV-2026-SPRING-S202100014");
 
-var invoiceLines = invoice.Items
-    .Select(item => new
-    {
-        Description = item.Description,
-        Amount = item.LineAmount ?? (item.Quantity * item.UnitPrice)
-    })
-    .ToList();
+//var invoiceLines = invoice.Items
+//    .Select(item => new
+//    {
+//        Description = item.Description,
+//        Amount = item.LineAmount ?? (item.Quantity * item.UnitPrice)
+//    })
+//    .ToList();
 
-var totalAmount = invoiceLines
-    .Sum(item => item.Amount);
+//var totalAmount = invoiceLines
+//    .Sum(item => item.Amount);
 
-var paidAmount = invoice.PaidAmount;
+//var paidAmount = invoice.PaidAmount;
 
-var remainingAmount = totalAmount - paidAmount;
+//var remainingAmount = totalAmount - paidAmount;
 
-Console.WriteLine();
-Console.WriteLine("=== Q12 - STUDENT ACCOUNTS ===");
+//Console.WriteLine();
+//Console.WriteLine("=== Q12 - STUDENT ACCOUNTS ===");
 
-foreach (var invoiceLine in invoiceLines)
-{
-    Console.WriteLine(
-        $"{invoiceLine.Description,-40} {invoiceLine.Amount,8:0.##}");
-}
+//foreach (var invoiceLine in invoiceLines)
+//{
+//    Console.WriteLine(
+//        $"{invoiceLine.Description,-40} {invoiceLine.Amount,8:0.##}");
+//}
 
-Console.WriteLine(
-    $"Total {totalAmount:0.##}  " +
-    $"Paid {paidAmount:0.0##}  " +
-    $"Remaining {remainingAmount:0.0##}");
+//Console.WriteLine(
+//    $"Total {totalAmount:0.##}  " +
+//    $"Paid {paidAmount:0.0##}  " +
+//    $"Remaining {remainingAmount:0.0##}");
 
 #endregion
+
+
+#region Q13 - Finance Automation: Unpaid Invoice Email Batches
+
+var unpaidStudentEmails = db.InvoiceList
+    .Where(invoice =>
+        invoice.PaidAmount < invoice.TotalAmount)
+    .Select(invoice =>
+        invoice.Student.User.Email)
+    .Distinct()
+    .OrderBy(email => email)
+    .ToList();
+
+Console.WriteLine();
+Console.WriteLine("=== Q13 - FINANCE AUTOMATION ===");
+
+for (var batchStart = 0;
+     batchStart < unpaidStudentEmails.Count;
+     batchStart += 100)
+{
+    var emailBatch = unpaidStudentEmails
+        .Skip(batchStart)
+        .Take(100)
+        .ToList();
+
+    Console.WriteLine(
+        $"batch of {emailBatch.Count}: " +
+        $"{emailBatch[0]} .. " +
+        $"{emailBatch[emailBatch.Count - 1]}");
+}
+
+#endregion
+
 
 
 
