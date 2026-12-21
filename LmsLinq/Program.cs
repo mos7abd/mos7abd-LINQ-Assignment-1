@@ -75,7 +75,6 @@ var names = db.DepartmentList
 //}
 #endregion
 
-
 #region Q02 - COURSE DESIGNER
 // Method Syntax
 
@@ -196,42 +195,96 @@ var names = db.DepartmentList
 
 #endregion
 
-
 #region Q05 - Student App: My Week
 
-var dayOrder = "SMTWRF";
+//var dayOrder = "SMTWRF";
 
-var student = db.StudentList
-    .First(student => student.StudentNumber == "S202500108");
+//var student = db.StudentList
+//    .First(student => student.StudentNumber == "S202500108");
 
-var weeklySchedule = student.Enrollments
-    .Where(enrollment =>
-        enrollment.Section.Term.TermCode == "2026-SPRING" &&
-        enrollment.EnrollmentStatus.Code == "ENROLLED")
-    .SelectMany(enrollment =>
-        enrollment.Section.MeetingSlots.Select(meetingSlot => new
+//var weeklySchedule = student.Enrollments
+//    .Where(enrollment =>
+//        enrollment.Section.Term.TermCode == "2026-SPRING" &&
+//        enrollment.EnrollmentStatus.Code == "ENROLLED")
+//    .SelectMany(enrollment =>
+//        enrollment.Section.MeetingSlots.Select(meetingSlot => new
+//        {
+//            DayCode = meetingSlot.DayCode,
+//            StartTime = meetingSlot.StartTime,
+//            EndTime = meetingSlot.EndTime,
+//            CourseCode = enrollment.Section.Course.Code,
+//            CourseTitle = enrollment.Section.Course.Title,
+//            Location = enrollment.Section.Location
+//        }))
+//    .OrderBy(classSchedule => dayOrder.IndexOf(classSchedule.DayCode))
+//    .ThenBy(classSchedule => classSchedule.StartTime)
+//    .ToList();
+
+//Console.WriteLine();
+//Console.WriteLine("=== Q05 - STUDENT APP ===");
+
+//foreach (var classSchedule in weeklySchedule)
+//{
+//    Console.WriteLine(
+//        $"{classSchedule.DayCode} " +
+//        $"{classSchedule.StartTime:HH:mm}-{classSchedule.EndTime:HH:mm}  " +
+//        $"{classSchedule.CourseCode} {classSchedule.CourseTitle}  " +
+//        $"@ {classSchedule.Location}");
+//}
+
+#endregion
+
+
+#region Q06 - Instructor Dashboard
+
+var today = new DateTime(2026, 3, 15);
+
+var instructor = db.InstructorList
+    .First(instructor => instructor.EmployeeNumber == "EMP-2015-1000");
+
+var instructorSections = instructor.SectionAssignments
+    .Select(assignment => assignment.Section)
+    .Where(section =>
+        section.Term.TermCode == "2026-SPRING" &&
+        section.Term.StartDate <= DateOnly.FromDateTime(today) &&
+        section.Term.EndDate >= DateOnly.FromDateTime(today))
+    .Select(section =>
+    {
+        var enrolledCount = section.Enrollments
+            .Count(enrollment =>
+                enrollment.EnrollmentStatus.CountsTowardCapacity);
+
+        var waitlistCount = section.Enrollments
+            .Count(enrollment =>
+                enrollment.WaitlistPosition.HasValue);
+
+        var fillPercentage = section.Capacity == 0
+            ? 0
+            : (int)Math.Round(
+                (double)enrolledCount / section.Capacity * 100);
+
+        return new
         {
-            DayCode = meetingSlot.DayCode,
-            StartTime = meetingSlot.StartTime,
-            EndTime = meetingSlot.EndTime,
-            CourseCode = enrollment.Section.Course.Code,
-            CourseTitle = enrollment.Section.Course.Title,
-            Location = enrollment.Section.Location
-        }))
-    .OrderBy(classSchedule => dayOrder.IndexOf(classSchedule.DayCode))
-    .ThenBy(classSchedule => classSchedule.StartTime)
+            SectionCode = section.SectionCode,
+            EnrolledCount = enrolledCount,
+            Capacity = section.Capacity,
+            FillPercentage = fillPercentage,
+            WaitlistCount = waitlistCount
+        };
+    })
+    .OrderByDescending(section => section.FillPercentage)
     .ToList();
 
 Console.WriteLine();
-Console.WriteLine("=== Q05 - STUDENT APP ===");
+Console.WriteLine("=== Q06 - INSTRUCTOR DASHBOARD ===");
 
-foreach (var classSchedule in weeklySchedule)
+foreach (var section in instructorSections)
 {
     Console.WriteLine(
-        $"{classSchedule.DayCode} " +
-        $"{classSchedule.StartTime:HH:mm}-{classSchedule.EndTime:HH:mm}  " +
-        $"{classSchedule.CourseCode} {classSchedule.CourseTitle}  " +
-        $"@ {classSchedule.Location}");
+        $"{section.SectionCode}  " +
+        $"{section.EnrolledCount}/{section.Capacity} " +
+        $"({section.FillPercentage}%)  " +
+        $"waitlist {section.WaitlistCount}");
 }
 
 #endregion
