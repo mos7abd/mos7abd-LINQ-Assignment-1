@@ -660,38 +660,82 @@ var names = db.DepartmentList
 
 #region Q17 - Student Success Officer: Students at Risk
 
-var studentsAtRisk = db.StudentList
-    .Where(student =>
-        student.CurrentGpa.HasValue &&
-        student.CurrentGpa.Value < 2.0m &&
-        student.Enrollments.Any(enrollment =>
-            enrollment.Section.Term.TermCode == "2026-SPRING" &&
-            enrollment.EnrollmentStatus.Code == "ENROLLED"))
-    .Select(student => new
+//var studentsAtRisk = db.StudentList
+//    .Where(student =>
+//        student.CurrentGpa.HasValue &&
+//        student.CurrentGpa.Value < 2.0m &&
+//        student.Enrollments.Any(enrollment =>
+//            enrollment.Section.Term.TermCode == "2026-SPRING" &&
+//            enrollment.EnrollmentStatus.Code == "ENROLLED"))
+//    .Select(student => new
+//    {
+//        StudentNumber = student.StudentNumber,
+//        GPA = student.CurrentGpa!.Value,
+//        TotalDebt = student.Invoices
+//            .Where(invoice =>
+//                invoice.TotalAmount > invoice.PaidAmount)
+//            .Sum(invoice =>
+//                invoice.TotalAmount - invoice.PaidAmount)
+//    })
+//    .Where(student => student.TotalDebt > 0)
+//    .OrderBy(student => student.GPA)
+//    .ThenByDescending(student => student.TotalDebt)
+//     .Take(8)
+//    .ToList();
+
+//Console.WriteLine();
+//Console.WriteLine("=== Q17 - STUDENT SUCCESS OFFICER ===");
+
+//foreach (var student in studentsAtRisk)
+//{
+//    Console.WriteLine(
+//        $"{student.StudentNumber}  " +
+//        $"GPA {student.GPA:F2}  " +
+//        $"owes {student.TotalDebt:0.0##}");
+//}
+
+#endregion
+#region Q18 - Vice President: Hardest Courses
+
+var hardestCourses = db.SectionList
+    .Where(section =>
+        section.Term != null &&
+        section.Term.TermCode == "2025-SPRING" &&
+        section.Course != null)
+    .SelectMany(section => section.Enrollments
+        .Where(enrollment => enrollment.FinalScore.HasValue)
+        .Select(enrollment => new
+        {
+            CourseId = section.Course.Id,
+            CourseCode = section.Course.Code,
+            FinalScore = enrollment.FinalScore.Value
+        }))
+    .GroupBy(courseResult => new
     {
-        StudentNumber = student.StudentNumber,
-        GPA = student.CurrentGpa!.Value,
-        TotalDebt = student.Invoices
-            .Where(invoice =>
-                invoice.TotalAmount > invoice.PaidAmount)
-            .Sum(invoice =>
-                invoice.TotalAmount - invoice.PaidAmount)
+        courseResult.CourseId,
+        courseResult.CourseCode
     })
-    .Where(student => student.TotalDebt > 0)
-    .OrderBy(student => student.GPA)
-    .ThenByDescending(student => student.TotalDebt)
-     .Take(8)
+    .Select(courseGroup => new
+    {
+        CourseCode = courseGroup.Key.CourseCode,
+        AverageScore = courseGroup.Average(courseResult => courseResult.FinalScore),
+        MinimumScore = courseGroup.Min(courseResult => courseResult.FinalScore),
+        MaximumScore = courseGroup.Max(courseResult => courseResult.FinalScore)
+    })
+    .OrderBy(course => course.AverageScore)
+    .Take(5)
     .ToList();
 
 Console.WriteLine();
-Console.WriteLine("=== Q17 - STUDENT SUCCESS OFFICER ===");
+Console.WriteLine("=== Q18 - VICE PRESIDENT ===");
 
-foreach (var student in studentsAtRisk)
+foreach (var course in hardestCourses)
 {
     Console.WriteLine(
-        $"{student.StudentNumber}  " +
-        $"GPA {student.GPA:F2}  " +
-        $"owes {student.TotalDebt:0.0##}");
+        $"{course.CourseCode}  " +
+        $"avg {course.AverageScore:F2}  " +
+        $"min {course.MinimumScore:F2}  " +
+        $"max {course.MaximumScore:F2}");
 }
 
 #endregion
