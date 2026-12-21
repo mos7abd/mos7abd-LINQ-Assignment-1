@@ -318,29 +318,82 @@ var names = db.DepartmentList
 
 #region Q08 - Department Scheduler: Instructors Without Sections
 
-var instructorsWithoutSections = db.InstructorList
-    .Where(instructor => !instructor.SectionAssignments.Any(
-        assignment => assignment.Section.Term.TermCode == "2026-SPRING"))
-    .Select(instructor => new
+//var instructorsWithoutSections = db.InstructorList
+//    .Where(instructor => !instructor.SectionAssignments.Any(
+//        assignment => assignment.Section.Term.TermCode == "2026-SPRING"))
+//    .Select(instructor => new
+//    {
+//        DepartmentCode = instructor.Department.Code,
+//        InstructorName = instructor.User.FirstName + " " + instructor.User.LastName,
+//        AcademicTitle = instructor.AcademicTitle
+//    })
+//    .ToList();
+
+//Console.WriteLine();
+//Console.WriteLine("=== Q08 - DEPARTMENT SCHEDULER ===");
+
+//foreach (var instructor in instructorsWithoutSections)
+//{
+//    Console.WriteLine(
+//        $"{instructor.DepartmentCode}  " +
+//        $"{instructor.InstructorName} " +
+//        $"({instructor.AcademicTitle})");
+//}
+
+#endregion
+
+
+#region Q09 - Search Page: Global Search
+
+var searchTerm = "Data";
+
+var courseResults = db.CourseList
+    .Select(course => new
     {
-        DepartmentCode = instructor.Department.Code,
-        InstructorName = instructor.User.FirstName + " " + instructor.User.LastName,
-        AcademicTitle = instructor.AcademicTitle
-    })
+        Type = "Course",
+        Code = course.Code,
+        Name = course.Title
+    });
+
+var programResults = db.ProgramList
+    .Select(program => new
+    {
+        Type = "Program",
+        Code = program.Code,
+        Name = program.Name
+    });
+
+var departmentResults = db.DepartmentList
+    .Select(department => new
+    {
+        Type = "Department",
+        Code = department.Code,
+        Name = department.Name
+    });
+
+var searchResults = courseResults
+    .Concat(programResults)
+    .Concat(departmentResults)
+    .Where(result =>
+        result.Code.Contains(searchTerm) ||
+        result.Name.Contains(searchTerm))
+    .ToList();
+
+var coursesTab = searchResults
+    .Where(result => result.Type == "Course")
     .ToList();
 
 Console.WriteLine();
-Console.WriteLine("=== Q08 - DEPARTMENT SCHEDULER ===");
+Console.WriteLine(
+    $"{searchResults.Count} results; Courses tab:");
 
-foreach (var instructor in instructorsWithoutSections)
+foreach (var course in coursesTab)
 {
-    Console.WriteLine(
-        $"{instructor.DepartmentCode}  " +
-        $"{instructor.InstructorName} " +
-        $"({instructor.AcademicTitle})");
+    Console.WriteLine($"{course.Code} {course.Name}");
 }
 
 #endregion
+
 
 
 
