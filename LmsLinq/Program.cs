@@ -695,51 +695,115 @@ var names = db.DepartmentList
 //}
 
 #endregion
+
 #region Q18 - Vice President: Hardest Courses
 
-var hardestCourses = db.SectionList
-    .Where(section =>
-        section.Term != null &&
-        section.Term.TermCode == "2025-SPRING" &&
-        section.Course != null)
-    .SelectMany(section => section.Enrollments
-        .Where(enrollment => enrollment.FinalScore.HasValue)
-        .Select(enrollment => new
-        {
-            CourseId = section.Course.Id,
-            CourseCode = section.Course.Code,
-            FinalScore = enrollment.FinalScore.Value
-        }))
-    .GroupBy(courseResult => new
-    {
-        courseResult.CourseId,
-        courseResult.CourseCode
-    })
-    .Select(courseGroup => new
-    {
-        CourseCode = courseGroup.Key.CourseCode,
-        AverageScore = courseGroup.Average(courseResult => courseResult.FinalScore),
-        MinimumScore = courseGroup.Min(courseResult => courseResult.FinalScore),
-        MaximumScore = courseGroup.Max(courseResult => courseResult.FinalScore)
-    })
-    .OrderBy(course => course.AverageScore)
-    .Take(5)
-    .ToList();
+//var hardestCourses = db.SectionList
+//    .Where(section =>
+//        section.Term != null &&
+//        section.Term.TermCode == "2025-SPRING" &&
+//        section.Course != null)
+//    .SelectMany(section => section.Enrollments
+//        .Where(enrollment => enrollment.FinalScore.HasValue)
+//        .Select(enrollment => new
+//        {
+//            CourseId = section.Course.Id,
+//            CourseCode = section.Course.Code,
+//            FinalScore = enrollment.FinalScore.Value
+//        }))
+//    .GroupBy(courseResult => new
+//    {
+//        courseResult.CourseId,
+//        courseResult.CourseCode
+//    })
+//    .Select(courseGroup => new
+//    {
+//        CourseCode = courseGroup.Key.CourseCode,
+//        AverageScore = courseGroup.Average(courseResult => courseResult.FinalScore),
+//        MinimumScore = courseGroup.Min(courseResult => courseResult.FinalScore),
+//        MaximumScore = courseGroup.Max(courseResult => courseResult.FinalScore)
+//    })
+//    .OrderBy(course => course.AverageScore)
+//    .Take(5)
+//    .ToList();
 
-Console.WriteLine();
-Console.WriteLine("=== Q18 - VICE PRESIDENT ===");
+//Console.WriteLine();
+//Console.WriteLine("=== Q18 - VICE PRESIDENT ===");
 
-foreach (var course in hardestCourses)
-{
-    Console.WriteLine(
-        $"{course.CourseCode}  " +
-        $"avg {course.AverageScore:F2}  " +
-        $"min {course.MinimumScore:F2}  " +
-        $"max {course.MaximumScore:F2}");
-}
+//foreach (var course in hardestCourses)
+//{
+//    Console.WriteLine(
+//        $"{course.CourseCode}  " +
+//        $"avg {course.AverageScore:F2}  " +
+//        $"min {course.MinimumScore:F2}  " +
+//        $"max {course.MaximumScore:F2}");
+//}
 
 #endregion
 
+#region Q19 - Student Portal: Transcript
+
+var transcriptStudent = db.StudentList
+    .FirstOrDefault(student =>
+        student.StudentNumber == "S202300178");
+
+if (transcriptStudent != null)
+{
+    var transcriptCourses = transcriptStudent.Enrollments
+        .Where(enrollment =>
+                enrollment.FinalGrade != null &&
+                enrollment.Section != null &&
+                enrollment.Section.Term != null &&
+                enrollment.Section.Course != null)
+        .Select(enrollment => new
+        {
+            TermCode = enrollment.Section.Term.TermCode,
+            TermStartDate = enrollment.Section.Term.StartDate,
+            CourseCode = enrollment.Section.Course.Code,
+            FinalGrade = enrollment.FinalGrade,
+            CreditHours = enrollment.Section.Course.CreditHours,
+            IsPassed = enrollment.FinalScore.HasValue &&
+           enrollment.FinalScore.Value >=
+           enrollment.Section.Course.PassingScore
+        })
+        .OrderBy(course => course.TermStartDate)
+        .ThenBy(course => course.CourseCode)
+        .ToList();
+
+    var displayedTranscript = transcriptCourses
+        .Take(11)
+        .ToList();
+
+    var totalCreditsEarned = transcriptCourses
+        .Where(course => course.IsPassed)
+        .Sum(course => course.CreditHours);
+
+    var lastTermStudied = transcriptStudent.Enrollments
+    .Where(enrollment =>
+        enrollment.Section != null &&
+        enrollment.Section.Term != null)
+    .OrderByDescending(enrollment =>
+        enrollment.Section.Term.StartDate)
+    .Select(enrollment =>
+        enrollment.Section.Term.TermCode)
+    .FirstOrDefault();
+
+    Console.WriteLine();
+    Console.WriteLine("=== Q19 - STUDENT PORTAL ===");
+
+    foreach (var course in displayedTranscript)
+    {
+        Console.WriteLine(course.TermCode);
+        Console.WriteLine(
+            $"{course.CourseCode}  {course.FinalGrade}  " +
+            $"{course.CreditHours:0.##}h");
+    }
+
+    Console.WriteLine($"Credits earned: {totalCreditsEarned:0.##}h");
+    Console.WriteLine($"Last term studied: {lastTermStudied ?? "None"}");
+}
+
+#endregion
 
 
 
