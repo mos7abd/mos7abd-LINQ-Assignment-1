@@ -24,53 +24,131 @@ var names = db.DepartmentList
 
 
 
-// Q01 - STUDENT SUCCESS OFFICER
+#region Q01 - STUDENT SUCCESS OFFICER
+//var today = new DateTime(2026, 3, 15);
 
-var today = new DateTime(2026, 3, 15);
+//// Method Syntax
+//var methodSyntaxResult = db.StudentList
+//    .Where(student =>
+//        student.AdmissionDate.Year == 2025 &&
+//        (student.User?.LastLoginAtUtc == null ||
+//         student.User.LastLoginAtUtc <= today.AddDays(-30)))
+//    .OrderBy(student => student.User?.LastLoginAtUtc)
+//    .Select(student => new
+//    {
+//        StudentNumber = student.StudentNumber,
+//        FullName = $"{student.User?.FirstName ?? ""} {student.User?.LastName ?? ""}",
+//        LastLoginAtUtc = student.User?.LastLoginAtUtc
+//    })
+//    .ToList();
 
+//Console.WriteLine("=== Q01 - Method Syntax ===");
+
+//foreach (var student in methodSyntaxResult)
+//{
+//    Console.WriteLine(
+//        $"{student.StudentNumber}  {student.FullName}  last login: {student.LastLoginAtUtc?.ToString("yyyy-MM-dd") ?? "never"}");
+//}
+
+//// Query Syntax
+//var querySyntaxResult = (
+//    from student in db.StudentList
+//    where student.AdmissionDate.Year == 2025 &&
+//          (student.User?.LastLoginAtUtc == null ||
+//           student.User.LastLoginAtUtc <= today.AddDays(-30))
+//    orderby student.User?.LastLoginAtUtc
+//    select new
+//    {
+//        StudentNumber = student.StudentNumber,
+//        FullName = $"{student.User?.FirstName ?? ""} {student.User?.LastName ?? ""}",
+//        LastLoginAtUtc = student.User?.LastLoginAtUtc
+//    }
+//).ToList();
+
+//Console.WriteLine();
+//Console.WriteLine("=== Q01 - Query Syntax ===");
+
+//foreach (var student in querySyntaxResult)
+//{
+//    Console.WriteLine(
+//        $"{student.StudentNumber}  {student.FullName}  last login: {student.LastLoginAtUtc?.ToString("yyyy-MM-dd") ?? "never"}");
+//}
+#endregion
+
+
+#region Q02 - COURSE DESIGNER
 // Method Syntax
-var methodSyntaxResult = db.StudentList
-    .Where(student =>
-        student.AdmissionDate.Year == 2025 &&
-        (student.User?.LastLoginAtUtc == null ||
-         student.User.LastLoginAtUtc <= today.AddDays(-30)))
-    .OrderBy(student => student.User?.LastLoginAtUtc)
-    .Select(student => new
+
+var firstCs101ModuleMethod = db.CourseList
+    .Where(course => course.Code == "CS101")
+    .SelectMany(course => course.Modules)
+    .OrderBy(module => module.SortOrder)
+    .First();
+
+var methodSyntaxLessons = firstCs101ModuleMethod.Lessons
+    .OrderBy(lesson => lesson.SortOrder)
+    .Select(lesson => new
     {
-        StudentNumber = student.StudentNumber,
-        FullName = $"{student.User?.FirstName ?? ""} {student.User?.LastName ?? ""}",
-        LastLoginAtUtc = student.User?.LastLoginAtUtc
+        LessonOrder = lesson.SortOrder,
+        LessonTitle = lesson.Title,
+        EstimatedMinutes = lesson.EstimatedMinutes
     })
     .ToList();
 
-Console.WriteLine("=== Q01 - Method Syntax ===");
+var methodSyntaxTotalMinutes = methodSyntaxLessons
+    .Sum(lesson => lesson.EstimatedMinutes ?? 0);
 
-foreach (var student in methodSyntaxResult)
+Console.WriteLine("=== Q02 - Method Syntax ===");
+
+foreach (var lesson in methodSyntaxLessons)
 {
     Console.WriteLine(
-        $"{student.StudentNumber}  {student.FullName}  last login: {student.LastLoginAtUtc?.ToString("yyyy-MM-dd") ?? "never"}");
+    $"{lesson.LessonTitle} ({lesson.EstimatedMinutes ?? 0} min)");
 }
 
+Console.WriteLine($"Total time: {methodSyntaxTotalMinutes} min");
+
+
 // Query Syntax
-var querySyntaxResult = (
-    from student in db.StudentList
-    where student.AdmissionDate.Year == 2025 &&
-          (student.User?.LastLoginAtUtc == null ||
-           student.User.LastLoginAtUtc <= today.AddDays(-30))
-    orderby student.User?.LastLoginAtUtc
+
+var firstCs101ModuleQuery = (
+    from course in db.CourseList
+    where course.Code == "CS101"
+    from module in course.Modules
+    orderby module.SortOrder
+    select module
+).First();
+
+var querySyntaxLessons = (
+    from lesson in firstCs101ModuleQuery.Lessons
+    orderby lesson.SortOrder
     select new
     {
-        StudentNumber = student.StudentNumber,
-        FullName = $"{student.User?.FirstName ?? ""} {student.User?.LastName ?? ""}",
-        LastLoginAtUtc = student.User?.LastLoginAtUtc
+        LessonOrder = lesson.SortOrder,
+        LessonTitle = lesson.Title,
+        EstimatedMinutes = lesson.EstimatedMinutes
     }
 ).ToList();
 
-Console.WriteLine();
-Console.WriteLine("=== Q01 - Query Syntax ===");
+var querySyntaxTotalMinutes = querySyntaxLessons
+    .Sum(lesson => lesson.EstimatedMinutes ?? 0);
 
-foreach (var student in querySyntaxResult)
+Console.WriteLine();
+Console.WriteLine("=== Q02 - Query Syntax ===");
+
+foreach (var lesson in querySyntaxLessons)
 {
     Console.WriteLine(
-        $"{student.StudentNumber}  {student.FullName}  last login: {student.LastLoginAtUtc?.ToString("yyyy-MM-dd") ?? "never"}");
+    $"{lesson.LessonTitle} ({lesson.EstimatedMinutes ?? 0} min)");
 }
+
+Console.WriteLine($"Total time: {querySyntaxTotalMinutes} min");
+#endregion
+
+
+
+
+
+
+
+
