@@ -589,36 +589,75 @@ var names = db.DepartmentList
 
 #region Q15 - Student Success Officer: Probation Students with Absences
 
-var probationStudentsWithAbsences = db.StudentList
-    .Where(student =>
-        student.CurrentGpa.HasValue &&
-        student.CurrentGpa.Value < 2.0m)
-    .SelectMany(student => student.Enrollments
+//var probationStudentsWithAbsences = db.StudentList
+//    .Where(student =>
+//        student.CurrentGpa.HasValue &&
+//        student.CurrentGpa.Value < 2.0m)
+//    .SelectMany(student => student.Enrollments
+//        .Where(enrollment =>
+//            enrollment.Section.Term.TermCode == "2026-SPRING" &&
+//            enrollment.EnrollmentStatus.Code == "ENROLLED" &&
+//            enrollment.AttendanceRecords.Any(attendanceRecord =>
+//                attendanceRecord.AttendanceStatus.Code == "ABSENT"))
+//        .Select(enrollment => new
+//        {
+//            StudentNumber = student.StudentNumber,
+//            GPA = student.CurrentGpa.Value,
+//            CourseCode = enrollment.Section.Course.Code
+//        }))
+//    .Distinct()
+//    .Take(8)
+//    .ToList();
+
+//Console.WriteLine();
+//Console.WriteLine("=== Q15 - STUDENT SUCCESS OFFICER ===");
+
+//foreach (var student in probationStudentsWithAbsences)
+//{
+//    Console.WriteLine(
+//        $"{student.StudentNumber} {student.GPA:F2}  {student.CourseCode}");
+//}
+
+#endregion
+
+#region Q16 - Dean: Perfect Attendance Award
+
+var perfectAttendanceAwards = db.SectionList
+    .Where(section =>
+        section.Term.TermCode == "2025-SPRING")
+    .SelectMany(section => section.Enrollments
         .Where(enrollment =>
-            enrollment.Section.Term.TermCode == "2026-SPRING" &&
+            enrollment.EnrollmentStatus != null &&
             enrollment.EnrollmentStatus.Code == "ENROLLED" &&
-            enrollment.AttendanceRecords.Any(attendanceRecord =>
-                attendanceRecord.AttendanceStatus.Code == "ABSENT"))
+            section.AttendanceSessions.Count > 0 &&
+            enrollment.AttendanceRecords.Count ==
+                section.AttendanceSessions.Count &&
+            enrollment.AttendanceRecords.All(attendanceRecord =>
+                attendanceRecord.AttendanceStatus != null &&
+                attendanceRecord.AttendanceStatus.CountsAsPresent &&
+                attendanceRecord.AttendanceStatus.Code != "LATE" &&
+                attendanceRecord.MinutesLate == 0))
         .Select(enrollment => new
         {
-            StudentNumber = student.StudentNumber,
-            GPA = student.CurrentGpa.Value,
-            CourseCode = enrollment.Section.Course.Code
+            StudentNumber = enrollment.Student.StudentNumber,
+            CourseCode = section.Course.Code,
+            SessionCount = section.AttendanceSessions.Count
         }))
-    .Distinct()
-    .Take(8)
+     .Take(8)
     .ToList();
 
 Console.WriteLine();
-Console.WriteLine("=== Q15 - STUDENT SUCCESS OFFICER ===");
+Console.WriteLine("=== Q16 - DEAN ===");
 
-foreach (var student in probationStudentsWithAbsences)
+foreach (var award in perfectAttendanceAwards)
 {
     Console.WriteLine(
-        $"{student.StudentNumber} {student.GPA:F2}  {student.CourseCode}");
+        $"{award.StudentNumber}  {award.CourseCode}  " +
+        $"({award.SessionCount} sessions)");
 }
 
 #endregion
+
 
 
 
