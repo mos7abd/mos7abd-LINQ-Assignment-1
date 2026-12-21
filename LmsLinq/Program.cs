@@ -743,67 +743,107 @@ var names = db.DepartmentList
 
 #region Q19 - Student Portal: Transcript
 
-var transcriptStudent = db.StudentList
-    .FirstOrDefault(student =>
-        student.StudentNumber == "S202300178");
+//var transcriptStudent = db.StudentList
+//    .FirstOrDefault(student =>
+//        student.StudentNumber == "S202300178");
 
-if (transcriptStudent != null)
-{
-    var transcriptCourses = transcriptStudent.Enrollments
-        .Where(enrollment =>
-                enrollment.FinalGrade != null &&
-                enrollment.Section != null &&
-                enrollment.Section.Term != null &&
-                enrollment.Section.Course != null)
-        .Select(enrollment => new
-        {
-            TermCode = enrollment.Section.Term.TermCode,
-            TermStartDate = enrollment.Section.Term.StartDate,
-            CourseCode = enrollment.Section.Course.Code,
-            FinalGrade = enrollment.FinalGrade,
-            CreditHours = enrollment.Section.Course.CreditHours,
-            IsPassed = enrollment.FinalScore.HasValue &&
-           enrollment.FinalScore.Value >=
-           enrollment.Section.Course.PassingScore
-        })
-        .OrderBy(course => course.TermStartDate)
-        .ThenBy(course => course.CourseCode)
-        .ToList();
+//if (transcriptStudent != null)
+//{
+//    var transcriptCourses = transcriptStudent.Enrollments
+//        .Where(enrollment =>
+//                enrollment.FinalGrade != null &&
+//                enrollment.Section != null &&
+//                enrollment.Section.Term != null &&
+//                enrollment.Section.Course != null)
+//        .Select(enrollment => new
+//        {
+//            TermCode = enrollment.Section.Term.TermCode,
+//            TermStartDate = enrollment.Section.Term.StartDate,
+//            CourseCode = enrollment.Section.Course.Code,
+//            FinalGrade = enrollment.FinalGrade,
+//            CreditHours = enrollment.Section.Course.CreditHours,
+//            IsPassed = enrollment.FinalScore.HasValue &&
+//           enrollment.FinalScore.Value >=
+//           enrollment.Section.Course.PassingScore
+//        })
+//        .OrderBy(course => course.TermStartDate)
+//        .ThenBy(course => course.CourseCode)
+//        .ToList();
 
-    var displayedTranscript = transcriptCourses
-        .Take(11)
-        .ToList();
+//    var displayedTranscript = transcriptCourses
+//        .Take(11)
+//        .ToList();
 
-    var totalCreditsEarned = transcriptCourses
-        .Where(course => course.IsPassed)
-        .Sum(course => course.CreditHours);
+//    var totalCreditsEarned = transcriptCourses
+//        .Where(course => course.IsPassed)
+//        .Sum(course => course.CreditHours);
 
-    var lastTermStudied = transcriptStudent.Enrollments
-    .Where(enrollment =>
-        enrollment.Section != null &&
-        enrollment.Section.Term != null)
-    .OrderByDescending(enrollment =>
-        enrollment.Section.Term.StartDate)
-    .Select(enrollment =>
-        enrollment.Section.Term.TermCode)
-    .FirstOrDefault();
+//    var lastTermStudied = transcriptStudent.Enrollments
+//    .Where(enrollment =>
+//        enrollment.Section != null &&
+//        enrollment.Section.Term != null)
+//    .OrderByDescending(enrollment =>
+//        enrollment.Section.Term.StartDate)
+//    .Select(enrollment =>
+//        enrollment.Section.Term.TermCode)
+//    .FirstOrDefault();
 
-    Console.WriteLine();
-    Console.WriteLine("=== Q19 - STUDENT PORTAL ===");
+//    Console.WriteLine();
+//    Console.WriteLine("=== Q19 - STUDENT PORTAL ===");
 
-    foreach (var course in displayedTranscript)
+//    foreach (var course in displayedTranscript)
+//    {
+//        Console.WriteLine(course.TermCode);
+//        Console.WriteLine(
+//            $"{course.CourseCode}  {course.FinalGrade}  " +
+//            $"{course.CreditHours:0.##}h");
+//    }
+
+//    Console.WriteLine($"Credits earned: {totalCreditsEarned:0.##}h");
+//    Console.WriteLine($"Last term studied: {lastTermStudied ?? "None"}");
+//}
+
+#endregion
+
+#region Q20 - Registrar: Courses Needing Extra Sections
+
+var coursesNeedingExtraSections = db.SectionList
+    .Where(section =>
+        section.Term.TermCode == "2026-SPRING")
+    .GroupBy(section => new
     {
-        Console.WriteLine(course.TermCode);
-        Console.WriteLine(
-            $"{course.CourseCode}  {course.FinalGrade}  " +
-            $"{course.CreditHours:0.##}h");
-    }
+        CourseId = section.Course.Id,
+        CourseCode = section.Course.Code
+    })
+    .Where(courseGroup =>
+        courseGroup.All(section =>
+            section.Enrollments.Count(enrollment =>
+                enrollment.EnrollmentStatus != null &&
+                enrollment.EnrollmentStatus.CountsTowardCapacity)
+            >= section.Capacity * 0.8) &&
+        courseGroup.Any(section =>
+            section.Enrollments.Any(enrollment =>
+                enrollment.EnrollmentStatus != null &&
+                enrollment.EnrollmentStatus.Code == "WAITLIST")))
+    .Select(courseGroup => new
+    {
+        CourseCode = courseGroup.Key.CourseCode,
+        SectionCount = courseGroup.Count()
+    })
+    .Take(5)
+    .ToList();
 
-    Console.WriteLine($"Credits earned: {totalCreditsEarned:0.##}h");
-    Console.WriteLine($"Last term studied: {lastTermStudied ?? "None"}");
+Console.WriteLine();
+Console.WriteLine("=== Q20 - REGISTRAR ===");
+
+foreach (var course in coursesNeedingExtraSections)
+{
+    Console.WriteLine(
+        $"{course.CourseCode}: {course.SectionCount} sections");
 }
 
 #endregion
+
 
 
 
