@@ -173,28 +173,69 @@ var names = db.DepartmentList
 
 #region Q04 - HR Manager: Senior Instructors Service Awards
 
-var seniorInstructors = db.InstructorList
-    .Where(instructor => instructor.Department.Code == "SE")
-    .OrderBy(instructor => instructor.HireDate)
-    .Select(instructor => new
-    {
-        HireDate = instructor.HireDate,
-        FullName = $"{instructor.User.FirstName} {instructor.User.LastName}",
-        AcademicTitle = instructor.AcademicTitle
-    })
-    .Take(5)
+//var seniorInstructors = db.InstructorList
+//    .Where(instructor => instructor.Department.Code == "SE")
+//    .OrderBy(instructor => instructor.HireDate)
+//    .Select(instructor => new
+//    {
+//        HireDate = instructor.HireDate,
+//        FullName = $"{instructor.User.FirstName} {instructor.User.LastName}",
+//        AcademicTitle = instructor.AcademicTitle
+//    })
+//    .Take(5)
+//    .ToList();
+
+//Console.WriteLine();
+//Console.WriteLine("=== Q04 - HR MANAGER ===");
+
+//foreach (var instructor in seniorInstructors)
+//{
+//    Console.WriteLine(
+//        $"{instructor.HireDate:yyyy-MM-dd}  {instructor.FullName}, {instructor.AcademicTitle}");
+//}
+
+#endregion
+
+
+#region Q05 - Student App: My Week
+
+var dayOrder = "SMTWRF";
+
+var student = db.StudentList
+    .First(student => student.StudentNumber == "S202500108");
+
+var weeklySchedule = student.Enrollments
+    .Where(enrollment =>
+        enrollment.Section.Term.TermCode == "2026-SPRING" &&
+        enrollment.EnrollmentStatus.Code == "ENROLLED")
+    .SelectMany(enrollment =>
+        enrollment.Section.MeetingSlots.Select(meetingSlot => new
+        {
+            DayCode = meetingSlot.DayCode,
+            StartTime = meetingSlot.StartTime,
+            EndTime = meetingSlot.EndTime,
+            CourseCode = enrollment.Section.Course.Code,
+            CourseTitle = enrollment.Section.Course.Title,
+            Location = enrollment.Section.Location
+        }))
+    .OrderBy(classSchedule => dayOrder.IndexOf(classSchedule.DayCode))
+    .ThenBy(classSchedule => classSchedule.StartTime)
     .ToList();
 
 Console.WriteLine();
-Console.WriteLine("=== Q04 - HR MANAGER ===");
+Console.WriteLine("=== Q05 - STUDENT APP ===");
 
-foreach (var instructor in seniorInstructors)
+foreach (var classSchedule in weeklySchedule)
 {
     Console.WriteLine(
-        $"{instructor.HireDate:yyyy-MM-dd}  {instructor.FullName}, {instructor.AcademicTitle}");
+        $"{classSchedule.DayCode} " +
+        $"{classSchedule.StartTime:HH:mm}-{classSchedule.EndTime:HH:mm}  " +
+        $"{classSchedule.CourseCode} {classSchedule.CourseTitle}  " +
+        $"@ {classSchedule.Location}");
 }
 
 #endregion
+
 
 
 
